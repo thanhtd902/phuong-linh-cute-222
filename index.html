@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Món Quà Giáng Sinh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="xavier.css" />
+
+  <!-- CSS tùy chỉnh: Căn giữa, phóng to quả cầu tuyết và ẩn các nút bên dưới -->
+  <style>
+    #giftScreen .christmas-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    #giftScreen .script-heading {
+      font-size: clamp(2.4rem, 5vw, 3.8rem);
+      margin-bottom: 24px;
+    }
+
+    #giftScreen .snow-globe {
+      width: min(72vw, 460px);
+      height: auto;
+      margin: 0 auto;
+      transform: scale(1.1);
+      transition: transform 0.3s ease;
+    }
+
+    #giftScreen .snow-globe:hover {
+      transform: scale(1.14);
+    }
+
+    #giftScreen .globe-container,
+    #giftScreen .globe-img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Ẩn dòng hướng dẫn và 3 nút bên dưới */
+    #giftScreen .tap-caption,
+    #giftScreen .quick-actions {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Nền bầu trời đêm & sao băng -->
+  <canvas id="starfield" aria-hidden="true"></canvas>
+
+  <!-- Nút bật/tắt nhạc nền + file nhạc 0.1.mp3 -->
+  <button type="button" id="musicToggle" class="music-btn" title="Bật/Tắt nhạc" aria-label="Bật/Tắt nhạc">♪</button>
+  <audio id="bgMusic" src="0.1.mp3" loop preload="auto"></audio>
+
+  <!-- MÀN HÌNH 1: KHÓA MÃ PIN -->
+  <section id="lockScreen" class="screen active">
+    <div class="lock-card">
+      <div class="lock-top-tag">A LITTLE CHRISTMAS SECRET</div>
+      <h1 class="lock-title">Món quà dành cho em</h1>
+      <p class="lock-subtitle">Nhập mật khẩu để mở món quà Giáng sinh ♡</p>
+
+      <div class="lock-body">
+        <div class="profile-frame">
+          <!-- ĐỔI ẢNH KHÓA PIN TẠI ĐÂY (VD: src="linh01.jpg" hoặc link ảnh) -->
+          <img id="lockAvatar" src="linh01.jpg" alt="Ảnh kỷ niệm" loading="eager" />
+          <span class="heart-badge" aria-hidden="true">♥</span>
+        </div>
+
+        <div class="keypad-area">
+          <div class="pin-dots" id="pinDots" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="pin-hint">Gợi ý: Đêm Giáng sinh (DDMM) — Mặc định: <b>2412</b></div>
+          <div id="pinStatus" class="pin-status" role="status" aria-live="polite"></div>
+
+          <div class="keypad" id="keypad">
+            <button type="button" data-key="1">1</button>
+            <button type="button" data-key="2">2</button>
+            <button type="button" data-key="3">3</button>
+            <button type="button" data-key="4">4</button>
+            <button type="button" data-key="5">5</button>
+            <button type="button" data-key="6">6</button>
+            <button type="button" data-key="7">7</button>
+            <button type="button" data-key="8">8</button>
+            <button type="button" data-key="9">9</button>
+            <button type="button" data-key="C" class="fn-key" aria-label="Xóa hết">C</button>
+            <button type="button" data-key="0">0</button>
+            <button type="button" data-key="DEL" class="fn-key" aria-label="Xóa một số">⌫</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lock-footer">— MADE WITH LOVE —</div>
+    </div>
+  </section>
+
+  <!-- MÀN HÌNH 2: QUẢ CẦU TUYẾT & MENU QUÀ TẶNG -->
+  <section id="giftScreen" class="screen">
+    <div class="christmas-stage">
+      <h2 class="script-heading">✦ Merry Christmas ✦</h2>
+
+      <!-- Quả cầu tuyết trung tâm -->
+      <div class="snow-globe" id="snowGlobe" role="button" tabindex="0" title="Bấm vào quả cầu để mở quà" aria-label="Bấm vào quả cầu tuyết để mở quà">
+        <div class="globe-container">
+          <img src="globe.png" alt="Cặp đôi mặc đồ Noel ôm nhau bên cây thông trong quả cầu tuyết" class="globe-img" loading="eager" />
+          <div class="globe-snow" id="globeSnow"></div>
+        </div>
+      </div>
+
+      <!-- Giữ lại trong DOM nhưng đã ẩn bằng CSS để script.js không bị lỗi null -->
+      <p class="tap-caption" hidden>✦ Bấm vào quả cầu hoặc chọn món quà bên dưới ✦</p>
+      <div class="quick-actions" hidden>
+        <button type="button" class="pill-btn" id="openMemoryBtn">📖 Những ngày mình có nhau</button>
+        <button type="button" class="pill-btn" id="openLetterBtn">✉️ Thư Giáng sinh</button>
+        <button type="button" class="pill-btn" id="openSleighBtn">🎅 Ông già Noel & Ảnh</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÀN HÌNH 3: ẢNH POLAROID & ÔNG GIÀ NOEL -->
+  <section id="sleighScreen" class="screen">
+    <button type="button" class="back-btn" id="backToGlobeBtn" title="Quay lại" aria-label="Quay lại màn hình quả cầu tuyết">←</button>
+
+    <div class="sleigh-track" id="sleighTrack">
+      <div class="sleigh-group">
+        <!-- Dải ảnh Polaroid nối sau xe trượt (tự render từ mảng PHOTOS trong script.js) -->
+        <div class="polaroid-string" id="polaroidString"></div>
+
+        <!-- Cụm xe trượt ông già Noel + 4 tuần lộc phi về phía bên phải -->
+        <div class="sleigh-scene">
+          <svg class="santa-sleigh-svg" viewBox="0 0 170 95" width="165" height="92" aria-label="Ông già Noel trên xe trượt">
+            <path d="M20 46 Q8 44 0 42" fill="none" stroke="#f6dfa0" stroke-width="2" stroke-linecap="round" />
+            <path d="M122 46 Q146 38 170 34" fill="none" stroke="#f6dfa0" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M122 52 Q146 50 170 48" fill="none" stroke="#f6dfa0" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M16 78 L112 78 Q126 78 130 65" fill="none" stroke="#f2c45a" stroke-width="4" stroke-linecap="round" />
+            <line x1="34" y1="64" x2="34" y2="78" stroke="#f2c45a" stroke-width="3" />
+            <line x1="94" y1="64" x2="94" y2="78" stroke="#f2c45a" stroke-width="3" />
+            <path d="M18 42 Q22 66 56 66 L104 66 Q122 66 124 44 L106 44 L98 54 L36 54 Z" fill="#d94862" stroke="#ffd27d" stroke-width="2" />
+            <path d="M48 56 Q64 62 80 56" fill="none" stroke="#ffd27d" stroke-width="2" />
+            <ellipse cx="38" cy="40" rx="18" ry="14" fill="#b8293d" />
+            <rect x="26" y="28" width="12" height="12" rx="2" fill="#59b88b" />
+            <rect x="42" y="30" width="11" height="11" rx="2" fill="#f5c451" />
+            <g class="santa-body-group">
+              <path d="M62 52 Q66 34 82 34 Q96 34 98 52 Z" fill="#e03c4e" />
+              <rect x="64" y="49" width="32" height="5" rx="2.5" fill="#fff" />
+              <path d="M90 39 L122 46" fill="none" stroke="#e03c4e" stroke-width="7" stroke-linecap="round" />
+              <circle cx="123" cy="46" r="4" fill="#ffd8be" />
+              <circle cx="80" cy="25" r="9.5" fill="#ffd8be" />
+              <path d="M71 27 Q80 42 90 27 Q84 34 80 34 Q75 34 71 27 Z" fill="#ffffff" />
+              <circle cx="82" cy="24" r="1.4" fill="#222" />
+              <circle cx="86" cy="26" r="2.2" fill="#f07878" />
+              <path d="M69 21 Q78 5 96 14 L89 22 Z" fill="#e03c4e" />
+              <rect x="68" y="18" width="22" height="5" rx="2.5" fill="#fff" />
+              <circle cx="97" cy="14" r="4" fill="#fff" />
+            </g>
+          </svg>
+
+          <!-- 4 Chú tuần lộc được render tự động từ script.js -->
+          <div class="reindeer-herd" id="reindeerHerd"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="sleigh-tip">Bấm vào từng bức ảnh Polaroid để xem phóng to (di chuột vào đoàn để tạm dừng)</p>
+  </section>
+
+  <!-- MODAL 1: NHỮNG NGÀY MÌNH CÓ NHAU -->
+  <div id="memoryModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="memoryModalTitle">
+    <div class="modal-card scrapbook-card">
+      <button type="button" class="close-btn scrapbook-close" data-close="memoryModal" aria-label="Đóng">×</button>
+
+      <div class="scrapbook-layout">
+        <div class="scrapbook-left">
+          <div class="torn-navy-paper">
+            <div class="small-tag">NHỮNG NGÀY</div>
+            <h3 id="memoryModalTitle">mình có nhau</h3>
+            <div class="sub-en">our little memory</div>
+            <span class="paper-heart" aria-hidden="true">♡</span>
+
+            <div class="featured-polaroid" id="featuredPolaroid">
+              <span class="washi-tape" aria-hidden="true"></span>
+              <img id="featuredMemoryImg" src="linh07.jpg" alt="Khoảnh khắc kỷ niệm" />
+              <span class="polaroid-mini-heart" aria-hidden="true">♡</span>
+            </div>
+          </div>
+
+          <div class="mini-note-italic">Thương từ những điều nhỏ nhất ♡</div>
+
+          <div class="memory-story-box">
+            <div class="calendar-pin-badge">
+              <span class="badge-top">DEC</span>
+              <span class="badge-num">24</span>
+            </div>
+            <div class="story-text">
+              <h4>Đêm Noel năm ấy mình có nhau</h4>
+              <p>
+                Vẫn nhớ như in buổi tối mùa đông hôm đó, hai đứa dạo bước dưới ánh đèn Giáng sinh lấp lánh,
+                tay đan chặt trong gió lạnh mà lòng lại ấm áp lạ thường. Tiếng cười của em, ánh mắt long lanh
+                khi nhìn cây thông và từng khoảnh khắc nhỏ bên nhau đều trở thành kỷ niệm đẹp nhất anh luôn muốn giữ mãi.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="scrapbook-right">
+          <div class="polka-strip-wrapper">
+            <div class="film-frame-box" id="memoryGallery"></div>
+            <div class="mini-clock-sticker" title="Từng khoảnh khắc bên nhau" aria-hidden="true">
+              <svg viewBox="0 0 40 40" width="36" height="36">
+                <circle cx="20" cy="20" r="18" fill="#fffdf7" stroke="#263147" stroke-width="2.5" />
+                <line x1="20" y1="20" x2="20" y2="9" stroke="#263147" stroke-width="2.2" stroke-linecap="round" />
+                <line x1="20" y1="20" x2="27" y2="23" stroke="#263147" stroke-width="2" stroke-linecap="round" />
+                <circle cx="20" cy="20" r="2" fill="#263147" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: THƯ GIÁNG SINH -->
+  <div id="letterModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="letterModalTitle">
+    <div class="modal-card letter-card">
+      <button type="button" class="close-btn" data-close="letterModal" aria-label="Đóng">×</button>
+      <h3 id="letterModalTitle" class="letter-title">Merry Christmas</h3>
+      <div id="typewriterText" class="letter-body"></div>
+      <div id="letterSign" class="letter-sign"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: LIGHTBOX XEM ẢNH PHÓNG TO -->
+  <div id="lightboxModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
+    <div class="lightbox-box">
+      <button type="button" class="close-btn" data-close="lightboxModal" aria-label="Đóng">×</button>
+      <img id="lightboxImg" src="" alt="Ảnh phóng to" />
+      <p id="lightboxCaption" class="lightbox-caption"></p>
+      <div class="lightbox-nav">
+        <button type="button" id="prevPhotoBtn" aria-label="Ảnh trước">←</button>
+        <button type="button" id="nextPhotoBtn" aria-label="Ảnh tiếp theo">→</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
